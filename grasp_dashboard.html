@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ArmPi Ultra · 视觉抓取监控</title>
+<style>
+:root{--bg:#071019;--panel:#0d1b2a;--line:#1c3448;--text:#e7f2fb;--muted:#7e9ab0;--cyan:#31d8e8;--green:#4de2a0;--amber:#ffc857;--red:#ff6878}
+*{box-sizing:border-box} body{margin:0;background:radial-gradient(circle at 12% 0%,#12304a 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.5 "Segoe UI","Noto Sans SC",sans-serif;min-height:100vh}
+.wrap{max-width:1480px;margin:auto;padding:24px 28px 20px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--cyan),#367cff);display:grid;place-items:center;color:#04121d;font-weight:900;font-size:19px;box-shadow:0 0 26px #31d8e844}
+h1{font-size:21px;margin:0;letter-spacing:.5px;font-weight:650}.sub{color:var(--muted);font-size:12px;letter-spacing:1.7px;text-transform:uppercase}
+.live{display:flex;align-items:center;gap:8px;color:var(--muted);font:12px ui-monospace,Consolas,monospace}.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green);animation:blink 1.6s infinite}@keyframes blink{50%{opacity:.35}}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px}.card{background:linear-gradient(160deg,#102338dd,#0a1724ee);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 40px #0006}
+.stage{padding:12px;overflow:hidden}.viewport{position:relative;border-radius:10px;overflow:hidden;background:#04090f;aspect-ratio:16/10}
+.viewport img{display:block;width:100%;height:100%;object-fit:contain}.corner{position:absolute;width:24px;height:24px;border-color:var(--cyan);border-style:solid;opacity:.75}.tl{left:10px;top:10px;border-width:2px 0 0 2px}.tr{right:10px;top:10px;border-width:2px 2px 0 0}.bl{left:10px;bottom:10px;border-width:0 0 2px 2px}.br{right:10px;bottom:10px;border-width:0 2px 2px 0}
+.legend{display:flex;flex-wrap:wrap;gap:18px;padding:12px 6px 3px;color:var(--muted);font-size:12px}.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.side{display:flex;flex-direction:column;gap:16px}.pad{padding:18px 20px}.eyebrow{color:var(--muted);font-size:11px;letter-spacing:1.8px;text-transform:uppercase;margin-bottom:8px}
+.state{display:flex;align-items:center;justify-content:space-between;gap:8px}.state-name{font:650 32px ui-monospace,Consolas,monospace;color:var(--cyan);letter-spacing:.5px;text-transform:uppercase}.state[data-s="success"] .state-name{color:var(--green)}.state[data-s="failed"] .state-name{color:var(--red)}.state[data-s="search"] .state-name,.state[data-s="align"] .state-name,.state[data-s="rotate_wrist"] .state-name{color:var(--amber)}
+.pulse{width:11px;height:11px;border-radius:50%;background:currentColor;color:var(--cyan);box-shadow:0 0 16px currentColor}.detail{font-size:13px;color:#a9c0d2;margin-top:7px;min-height:20px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{background:#0a1724;border:1px solid #193047;border-radius:10px;padding:11px 12px}.metric small{display:block;color:var(--muted);font-size:11px;margin-bottom:3px}.metric b{font:600 17px ui-monospace,Consolas,monospace;color:#dcecf7;word-break:break-word}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{appearance:none;border:1px solid #2a4961;border-radius:10px;background:#10263a;color:var(--text);padding:11px 8px;font-weight:600;cursor:pointer;transition:.15s}.btn:hover{filter:brightness(1.25);transform:translateY(-1px)}.btn:active{transform:translateY(0)}.btn.home{grid-column:span 2;border-color:#2a7f90;background:#103440;color:#8cebf3}.btn.go{border-color:#238b68;background:#103b31;color:#80f0c3}.btn.open{border-color:#91682c;background:#3a2c16;color:#ffd58c}.sent{font-size:12px;color:var(--green);height:18px;text-align:right}
+.flow{display:grid;gap:5px}.step{display:flex;align-items:center;gap:8px;color:#607d93;font:12px ui-monospace,Consolas,monospace}.step i{width:7px;height:7px;border-radius:50%;background:#284156}.step.on{color:var(--cyan)}.step.on i{background:var(--cyan);box-shadow:0 0 9px var(--cyan)}.step.past{color:#8aa7ba}.step.past i{background:#3b6b80}
+.history{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{font:11px ui-monospace,Consolas,monospace;background:#0a1724;border:1px solid #1b3448;border-radius:20px;padding:3px 9px;color:#819fb4}
+.foot{display:flex;justify-content:space-between;color:#577185;font-size:11px;margin-top:14px;padding:0 4px;letter-spacing:.3px}@media(max-width:900px){.grid{grid-template-columns:1fr}.wrap{padding:16px}.side{display:grid;grid-template-columns:1fr 1fr}.side .pad:first-child{grid-column:span 2}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header class="top"><div class="brand"><div class="logo">A</div><div><h1>ArmPi Ultra <span style="font-weight:400;color:#91acbf">视觉抓取监控</span></h1><div class="sub">Vision servo console</div></div></div><div class="live"><span class="dot"></span><span id="clock">LIVE</span></div></header>
+ <main class="grid">
+  <section class="card stage"><div class="viewport"><img id="video" alt="Aurora RGB 实时画面"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div><div class="legend"><span><i class="sw" style="background:#3ce66e"></i>外接矩形 / 有效位姿</span><span><i class="sw" style="background:#ffbe00"></i>检测到但位姿不可靠</span><span><i class="sw" style="background:#ffe23c"></i>顶面四角</span><span><i class="sw" style="background:#ff2020;border-radius:50%"></i>轮廓质心</span><span><i class="sw" style="background:#ffdc00;border-radius:50%"></i>抓取设定点 (365, 340.5)</span></div></section>
+  <aside class="side">
+   <section class="card pad"><div class="eyebrow">Current state · 当前状态</div><div class="state" id="stateBox"><span class="state-name" id="state">—</span><span class="pulse"></span></div><div class="detail" id="detail">连接中…</div></section>
+   <section class="card pad"><div class="eyebrow">Target telemetry · 目标测量</div><div class="metrics"><div class="metric"><small>识别结果</small><b id="detected">—</b></div><div class="metric"><small>刷新率</small><b id="fps">—</b></div><div class="metric"><small>质心 (x, y) px</small><b id="centroid">—</b></div><div class="metric"><small>外接框 x,y · w×h</small><b id="bbox">—</b></div><div class="metric"><small>蓝色轮廓面积</small><b id="area">—</b></div><div class="metric"><small>PnP 重投影 RMS</small><b id="rms">—</b></div></div><div class="detail" id="reason" style="font-size:11px"></div></section>
+   <section class="card pad"><div class="eyebrow">Controls · 操作</div><div class="buttons"><button class="btn home" data-action="home">⌂&nbsp; 回 HOME</button><button class="btn go" data-action="grasp">▶&nbsp; 执行抓取</button><button class="btn open" data-action="open">◉&nbsp; 松开夹爪</button></div><div class="sent" id="sent"></div></section>
+   <section class="card pad"><div class="eyebrow">Pipeline · 抓取流程</div><div class="flow" id="flow"></div><div class="eyebrow" style="margin-top:13px;margin-bottom:0">Recent states</div><div class="history" id="history"></div></section>
+  </aside>
+ </main>
+ <footer class="foot"><span>只读相机预览 · 标记不参与控制决策</span><span>局部网络界面 · 无外部资源</span></footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);const steps=['home','observe','search','locate','pregrasp','align','rotate_wrist','descend','close','verify_grip','lift','success','ready','failed'];
+const names={home:'HOME',observe:'OBSERVE',search:'SEARCH',locate:'LOCATE',pregrasp:'PREGRASP',align:'ALIGN',rotate_wrist:'ROTATE WRIST',descend:'DESCEND',close:'CLOSE',verify_grip:'VERIFY GRIP',lift:'LIFT',success:'SUCCESS',ready:'READY',failed:'FAILED',cancelled:'CANCELLED',opening:'OPENING',starting:'STARTING',running:'RUNNING'};
+$('flow').innerHTML=steps.map(s=>`<div class="step" data-step="${s}"><i></i>${names[s]}</div>`).join('');
+let sequence=[];let lastState='';
+async function state(){try{const r=await fetch('/api/state',{cache:'no-store'});const d=await r.json();const s=d.state||'unknown';
+ $('state').textContent=names[s]||s.toUpperCase();$('stateBox').dataset.s=s;$('detail').textContent=d.detail||'—';
+ const t=d.target||{};const det=!!t.detected;$('detected').textContent=det?(t.valid_pose?'有效目标':'目标可见 / 位姿待确认'):'未发现蓝块';$('detected').style.color=det?(t.valid_pose?'#4de2a0':'#ffc857'):'#ff6878';
+ $('centroid').textContent=t.centroid_px?t.centroid_px.map(v=>v.toFixed(1)).join(' , '):'—';$('bbox').textContent=t.bbox_xywh?`${t.bbox_xywh[0]},${t.bbox_xywh[1]} · ${t.bbox_xywh[2]}×${t.bbox_xywh[3]}`:'—';$('area').textContent=t.area_px!=null?`${t.area_px} px²`:'—';$('rms').textContent=t.reprojection_rms_px!=null?`${t.reprojection_rms_px.toFixed(2)} px`:'—';$('reason').textContent=det?(t.valid_pose?'':'原因：'+t.reason):(t.reason?'原因：'+t.reason:'等待相机画面');
+ $('fps').textContent=d.preview_fps?d.preview_fps.toFixed(1)+' fps':'—';$('history').innerHTML=(d.history||[]).slice(-8).reverse().map(x=>`<span class="chip">${names[x.state]||x.state}</span>`).join('');
+ document.querySelectorAll('.step').forEach(el=>el.classList.toggle('on',el.dataset.step===s));
+ $('clock').textContent=d.camera_ok===false?'CAMERA OFFLINE':(d.frame_time?'LIVE · '+new Date(d.frame_time*1000).toLocaleTimeString('zh-CN',{hour12:false}):'LIVE');
+}catch(e){$('detail').textContent='界面服务连接中断，正在重试…';$('state').textContent='OFFLINE';$('stateBox').dataset.s='failed'}}
+let loading=false;const video=$('video');
+function nextFrame(){if(loading)return;loading=true;video.onload=()=>{loading=false;setTimeout(nextFrame,120)};video.onerror=()=>{loading=false;setTimeout(nextFrame,700)};video.src='/api/frame.jpg?t='+Date.now()}
+nextFrame();setInterval(state,180);state();
+document.querySelectorAll('[data-action]').forEach(b=>b.onclick=async()=>{const a=b.dataset.action;$('sent').textContent='发送 '+a+' …';try{const r=await fetch('/api/control?action='+a,{method:'POST'});const d=await r.json();$('sent').textContent=d.queued?'已发送 · '+a:(d.error||'未接受');setTimeout(()=>$('sent').textContent='',1800)}catch(e){$('sent').textContent='连接失败'}});
+</script>
+</body></html>
